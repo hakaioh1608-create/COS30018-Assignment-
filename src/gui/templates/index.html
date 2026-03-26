@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HNRS - Intelligent Digit Recognition</title>
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h1>Handwritten Number Recognition</h1>
+        <p>Advanced AI-powered digit sequence identification</p>
+        
+        <div class="upload-section">
+            <select id="modelSelect">
+                <option value="CNN">Convolutional Neural Network (CNN)</option>
+                <option value="MLP">Multi-Layer Perceptron (MLP)</option>
+            </select>
+
+            <input type="file" id="imageInput" accept="image/*" onchange="previewImage(event)">
+            
+            <button onclick="uploadAndPredict()" id="btnPredict">🚀 Run AI Inference</button>
+        </div>
+
+        <div id="displayArea">
+            <img id="preview" src="#" alt="Preview" style="display:none;">
+            
+            <div id="loading" style="display:none;">AI is analyzing the pattern... 🧠</div>
+            
+            <div class="result-container">
+                <span id="resultLabel">Recognition Result:</span>
+                <h2 id="resultDisplay">____</h2>
+            </div>
+        </div>
+
+        <div class="footer">
+            <small>COS30018 Intelligent Systems | Project 2026</small>
+        </div>
+    </div>
+
+    <script>
+        // Shows the image immediately after selection
+        function previewImage(event) {
+            const preview = document.getElementById('preview');
+            const file = event.target.files[0];
+            if (file) {
+                preview.src = URL.createObjectURL(file);
+                preview.style.display = 'block';
+                document.getElementById('resultDisplay').innerText = "____";
+                document.getElementById('resultDisplay').style.color = "#94a3b8";
+            }
+        }
+
+        // Sends image and model type to Flask Backend
+        async function uploadAndPredict() {
+            const fileInput = document.getElementById('imageInput');
+            const modelSelect = document.getElementById('modelSelect');
+            
+            if (!fileInput.files[0]) {
+                alert("Please select an image file first!");
+                return;
+            }
+
+            const btn = document.getElementById('btnPredict');
+            const loading = document.getElementById('loading');
+            const resultDisplay = document.getElementById('resultDisplay');
+
+            btn.disabled = true;
+            loading.style.display = 'block';
+            resultDisplay.innerText = "...";
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('model_type', modelSelect.value);
+
+            try {
+                const response = await fetch('/predict', { method: 'POST', body: formData });
+                const data = await response.json();
+
+                if (data.result) {
+                    resultDisplay.innerText = data.result;
+                    resultDisplay.style.color = "#10b981"; // Success Green
+                } else {
+                    resultDisplay.innerText = "Error";
+                    alert("Analysis failed: " + data.error);
+                }
+            } catch (err) {
+                resultDisplay.innerText = "Offline";
+                alert("Connection lost. Is the Flask server running?");
+            } finally {
+                btn.disabled = false;
+                loading.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
